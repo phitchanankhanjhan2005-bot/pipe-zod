@@ -77,3 +77,16 @@ DELETE {{base}}/11
 
 ### 13. GET Book Without Version
 GET {{host}}/books/3
+
+### การทดลองที่ 1  เพิ่มหนังสือใหม่แล้วอ่านกลับทันที
+POST http://localhost:3000/v1/books
+Content-Type: application/json
+ 
+{ "title": "สถาปัตยกรรมระบบฝั่งเซิร์ฟเวอร์", "author": "อรรถวิท ชังคมานนท์",
+  "category": "programming", "price": 450, "year": 2569 }
+ 
+### อ่านกลับด้วยรหัสที่ได้จากคำตอบข้างบน
+GET http://localhost:3000/v1/books/11
+
+### การทดลองที่ 2  คำขอเดิม หลังจากสั่งเซิร์ฟเวอร์ทำงานใหม่
+GET http://localhost:3000/v1/books/11

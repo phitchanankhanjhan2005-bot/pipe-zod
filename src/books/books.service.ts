@@ -1,9 +1,11 @@
 
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Book, books } from './books.data.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 @Injectable()
 export class BooksService {
+  constructor(private readonly prisma: PrismaService) {}
   private items: Book[] = [...books];
   private nextId = 11;
 

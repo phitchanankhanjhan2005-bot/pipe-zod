@@ -17,8 +17,14 @@ import {
 import { MenusService } from './menus.service.js';
 import { CreateMenuDto } from './dto/create-menu.dto.js';
 import { UpdateMenuDto } from './dto/update-menu.dto.js';
+import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
 
-const MAX_LIMIT = 50;
+import {
+  menuSchema,
+  updateMenuSchema,
+  menusQuerySchema,
+  type MenusQueryDto,
+} from './schema/menu.schema.js';
 
 @Controller({
   path: 'menus',
@@ -29,39 +35,21 @@ export class MenusController {
 
   @Get()
   findAll(
-    @Query('shop') shop?: string,
-    @Query('maxPrice') maxPriceText?: string,
-    @Query('page') pageText = '1',
-    @Query('limit') limitText = '10',
+    @Query(new ZodValidationPipe(menusQuerySchema))
+    query: MenusQueryDto,
   ) {
-    const page = Number(pageText);
-    const limit = Number(limitText);
-
-    if (!Number.isInteger(page) || page < 1) {
-      throw new BadRequestException('page ต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป');
-    }
-
-    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
-      throw new BadRequestException('limit ต้องเป็นจำนวนเต็มระหว่าง 1-50');
-    }
-
-    let maxPrice: number | undefined;
-
-    if (maxPriceText !== undefined) {
-      maxPrice = Number(maxPriceText);
-
-      if (maxPriceText.trim() === '' || !Number.isInteger(maxPrice) || maxPrice < 0) {
-        throw new BadRequestException('maxPrice ต้องเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป');
-      }
-    }
-
-    return this.menusService.findAll(shop, maxPrice, page, limit);
+    return this.menusService.findAll(
+      query.category,
+      query.maxPrice,
+      query.page,
+      query.limit,
+    );
   }
 
   @Get('search')
   search(@Query('q') q?: string) {
     if (!q || !q.trim()) {
-      throw new BadRequestException('ต้องระบุคำค้น q ใน Query String');
+      throw new BadRequestException('กรุณาระบุคำค้น q');
     }
 
     return this.menusService.search(q);
@@ -73,14 +61,18 @@ export class MenusController {
   }
 
   @Post()
-  create(@Body() dto: CreateMenuDto) {
+  create(
+    @Body(new ZodValidationPipe(menuSchema))
+    dto: CreateMenuDto,
+  ) {
     return this.menusService.create(dto);
   }
 
   @Patch(':id')
   update(
     @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateMenuDto,
+    @Body(new ZodValidationPipe(updateMenuSchema))
+    dto: UpdateMenuDto,
   ) {
     return this.menusService.update(id, dto);
   }

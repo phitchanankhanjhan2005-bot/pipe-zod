@@ -1,3 +1,4 @@
+
 import {
   Injectable,
   NotFoundException,
@@ -6,75 +7,18 @@ import {
 import { Equipment, equipments } from './equipments.data.js';
 import { CreateEquipmentDto } from './dto/create-equipment.dto.js';
 import { UpdateEquipmentDto } from './dto/update-equipment.dto.js';
+import { equipmentSchema } from './schema/equipment.schema.js';
 
 @Injectable()
 export class EquipmentsService {
   private items: Equipment[] = [...equipments];
   private nextId = 11;
 
-  // ตรวจสอบข้อมูลอุปกรณ์
-  private validate(data: Partial<Equipment>, isCreate = false) {
-    if (isCreate) {
-      if (
-        data.name === undefined ||
-        data.type === undefined ||
-        data.status === undefined ||
-        data.pricePerDay === undefined ||
-        data.year === undefined
-      ) {
-        throw new BadRequestException('กรุณากรอกข้อมูลให้ครบทุกช่อง');
-      }
-    }
-
-    if (data.name !== undefined) {
-      if (
-        typeof data.name !== 'string' ||
-        data.name.trim().length < 1 ||
-        data.name.length > 120
-      ) {
-        throw new BadRequestException('name ต้องมีความยาว 1-120 ตัวอักษร');
-      }
-    }
-
-    if (data.type !== undefined) {
-      if (!['camera', 'laptop', 'sensor', 'projector'].includes(data.type)) {
-        throw new BadRequestException('type ไม่ถูกต้อง');
-      }
-    }
-
-    if (data.status !== undefined) {
-      if (!['available', 'borrowed', 'repair'].includes(data.status)) {
-        throw new BadRequestException('status ไม่ถูกต้อง');
-      }
-    }
-
-    if (data.pricePerDay !== undefined) {
-      if (
-        !Number.isInteger(data.pricePerDay) ||
-        data.pricePerDay < 0 ||
-        data.pricePerDay > 5000
-      ) {
-        throw new BadRequestException('pricePerDay ต้องเป็นจำนวนเต็ม 0-5000');
-      }
-    }
-
-    if (data.year !== undefined) {
-      if (
-        !Number.isInteger(data.year) ||
-        data.year < 2550 ||
-        data.year > 2569
-      ) {
-        throw new BadRequestException('year ต้องเป็นจำนวนเต็ม 2550-2569');
-      }
-    }
-  }
-
-  // แสดงรายการอุปกรณ์ทั้งหมดและกรองข้อมูล
-  findAll(type?: string, status?: string, page = 1, limit = 10) {
+  findAll(category?: string, status?: string, page = 1, limit = 10) {
     let result = [...this.items];
 
-    if (type) {
-      result = result.filter((item) => item.type === type);
+    if (category) {
+      result = result.filter((item) => item.type === category);
     }
 
     if (status) {
@@ -95,14 +39,12 @@ export class EquipmentsService {
     };
   }
 
-  // ค้นหาอุปกรณ์จากชื่อ
   search(keyword: string) {
     const q = keyword.toLowerCase();
 
     return this.items.filter((item) => item.name.toLowerCase().includes(q));
   }
 
-  // ค้นหาอุปกรณ์จาก ID
   findOne(id: number) {
     const equipment = this.items.find((item) => item.id === id);
 
@@ -113,13 +55,16 @@ export class EquipmentsService {
     return equipment;
   }
 
-  // เพิ่มอุปกรณ์ใหม่
   create(dto: CreateEquipmentDto) {
-    this.validate(dto, true);
+    const result = equipmentSchema.safeParse(dto);
+
+    if (!result.success) {
+      throw new BadRequestException(result.error.issues);
+    }
 
     const equipment: Equipment = {
       id: this.nextId++,
-      ...dto,
+      ...result.data,
     };
 
     this.items.push(equipment);
@@ -127,7 +72,6 @@ export class EquipmentsService {
     return equipment;
   }
 
-  // แก้ไขข้อมูลอุปกรณ์
   update(id: number, dto: UpdateEquipmentDto) {
     const equipment = this.findOne(id);
 
@@ -136,14 +80,17 @@ export class EquipmentsService {
     }
 
     const updated = { ...equipment, ...dto };
-    this.validate(updated);
+    const result = equipmentSchema.safeParse(updated);
 
-    Object.assign(equipment, dto);
+    if (!result.success) {
+      throw new BadRequestException(result.error.issues);
+    }
+
+    Object.assign(equipment, result.data);
 
     return equipment;
   }
 
-  // ลบอุปกรณ์
   remove(id: number) {
     const index = this.items.findIndex((item) => item.id === id);
 
